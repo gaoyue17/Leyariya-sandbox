@@ -6,6 +6,8 @@ Co-created with **Saqib Ikramuddin**, an 8th-generation master artisan practisin
 
 A digital sandbox in which a Lehariya artisan and their customer can explore colourways together and see the result, **before any cloth is dyed**.
 
+**▶ Try it live: https://gaoyue17.github.io/Leyariya-sandbox/**
+
 ## Why
 
 Lehariya is a string-resist tie-dye craft from Rajasthan. Cloth is rolled diagonally, bound tightly with thread and dyed, and the bindings resist the dye. The result is the craft's overlapping diagonal lines of colour, with their characteristic wavy edges.
@@ -62,7 +64,7 @@ The Lehariya Substance file (`Lehariya.sbs`) that the export adapts is not part 
 
 ## Using the sandbox
 
-**Open it:** download `index.html` and open it in any modern browser. Settings are remembered in that browser.
+**Open it:** go to https://gaoyue17.github.io/Leyariya-sandbox/, or download `index.html` and open it in any modern browser. Settings are remembered in that browser.
 
 ### Colours
 

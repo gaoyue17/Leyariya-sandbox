@@ -39,7 +39,8 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 - **Sharing:**
   - The page header carries a one-line purpose statement and an "About this project" link to `https://github.com/gaoyue17/Leyariya-sandbox#readme`.
   - The repo was made **public** on 2026-12-12 at the owner's request, so the repo page (README as the context page) can be shared with conference organizers. A signed-out fetch was checked and returns the README.
-  - GitHub Pages (`https://gaoyue17.github.io/Leyariya-sandbox/`) is **not** enabled yet.
+  - GitHub Pages was enabled on 2026-12-12: it deploys from `main`, `/ (root)`, at `https://gaoyue17.github.io/Leyariya-sandbox/`. Every push to `main` redeploys the live app.
+  - The root `.nojekyll` file turns off GitHub's Jekyll build, so files are served as-is. Without it, markdown such as PROJECT.md could be run through Liquid and fail the build.
 - **Layout:** `body` is a flex column and `.app` takes the rest of the height (`flex:1`), so the header may wrap to any height.
 - **Republish:** use the claude-artifacts `publish_files` tool with `slug`, `base_version` = the live version (get it from `get_artifact`), and files `[{as:"index.html", path:<abs path>}]`. Omit the title to keep it.
 - **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, plain `<a download>` downloads and remote fetches are blocked. That is why image export is clipboard-only (Copy SVG / Copy PNG).
