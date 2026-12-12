@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stripe sandbox</title>
-<meta name="claude:search" content="A stripe pattern maker that draws straight parallel colored lines, each with its own constant stroke width. Every palette color has its own color wheel dotted with Pantone-style swatches, and widths follow a sequence: uniform, Fibonacci, doubling, a custom list, or a random distribution. A plaid output overlays two layers of the same stripes at 90 degrees with adjustable opacity, like tartan or gingham. Copy the result as SVG or PNG.">
+<meta name="claude:search" content="A stripe pattern maker that draws straight parallel colored lines, each with its own constant stroke width. Every palette color has its own color wheel dotted with Pantone-style swatches, and widths follow a sequence: uniform, Fibonacci, doubling, a custom list, or a random distribution. A plaid output overlays two layers of the same stripes at 90 degrees with adjustable opacity, like tartan or gingham. Copy the result as SVG or PNG, or load a Substance 3D Designer .sbs file and export a copy whose Tile Generator Color nodes draw these stripes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -181,6 +181,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <option value="multiply">Multiply (darker crossings, like dyed threads)</option>
     <option value="screen">Screen (lighter crossings)</option>
   </select>
+
+  <h2>Substance Designer export</h2>
+  <p class="note" style="margin-top:0">Load your .sbs. Each Tile Generator Color node you tick is replaced by a Pixel Processor that draws these stripes (horizontal, as at angle 0) with exact edges at any resolution. Connections downstream stay as they are.</p>
+  <label for="sbsf" class="f">Substance file (.sbs)</label>
+  <input type="file" id="sbsf" accept=".sbs">
+  <div id="sbsl"></div>
+  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tile" style="width:20px;height:20px"> Tileable: fit whole repeats</label>
+  <p class="note" id="tnote"></p>
+  <button id="sbsx" class="f" disabled>Export adapted .sbs</button>
+  <p class="note" id="sbsm" aria-live="polite"></p>
 </aside>
 <main>
   <div class="bar">
@@ -276,7 +286,7 @@ function build(){
   for(const b of all){b.ci=S.order==='cycle'||S.order==='mirror'?seq[mod(b.i,seq.length)]:pick(prev);prev=b.ci}
   const f=v=>Math.round(v*100)/100,ov=gap>0?0:.4;
   const rects=all.map(b=>`<rect x="${f(cx-D/2)}" y="${f(b.y)}" width="${f(D)}" height="${f(b.w+ov)}" fill="${esc(cols[b.ci].h)}"/>`);
-  return{W,H,cx,cy,rects,count:all.filter(b=>b.y+b.w>0&&b.y<H).length};
+  return{W,H,cx,cy,rects,bands:all,gap,count:all.filter(b=>b.y+b.w>0&&b.y<H).length};
 }
 function svgString(g){const body=g.rects.join(''),pl=S.out==='plaid',a=pl?Math.max(0,Math.min(1,S.opA/100)):1,b=Math.max(0,Math.min(1,S.opB/100));
   const lay=(ang,op,extra)=>`<g opacity="${op}"${extra||''}><g transform="rotate(${ang} ${g.cx} ${g.cy})">${body}</g></g>`;
@@ -284,7 +294,7 @@ function svgString(g){const body=g.rects.join(''),pl=S.out==='plaid',a=pl?Math.m
 let G;
 function draw(){G=build();const art=$('art');art.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);art.innerHTML=svgString(G).replace(/^<svg[^>]*>|<\/svg>$/g,'');$('msg').textContent=`${S.out==='plaid'?'Plaid, 2 layers at 90° · ':''}${S.ang?'':G.count+' lines per layer · '}${G.W}×${G.H}px`;
   for(const bt of document.querySelectorAll('[data-out]'))bt.setAttribute('aria-pressed',bt.dataset.out===S.out);
-  $('opAV').textContent=S.opA+'%';$('opBV').textContent=S.opB+'%'}
+  $('opAV').textContent=S.opA+'%';$('opBV').textContent=S.opB+'%';if(typeof tileNote==='function')tileNote()}
 for(const bt of document.querySelectorAll('[data-out]'))bt.onclick=()=>{S.out=bt.dataset.out;draw();commit()};
 
 /* sequence preview */
@@ -365,6 +375,72 @@ $('cpng').onclick=async()=>{try{
   const blob=await new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(new Blob([svgString(G)],{type:'image/svg+xml'}));
     img.onload=()=>{const c=document.createElement('canvas');c.width=G.W;c.height=G.H;c.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/png')};img.onerror=rej;img.src=u});
   await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);say('PNG copied. Paste it into any image app.')}catch(e){say('PNG copy was blocked by the browser; try Copy SVG.')}};
+
+/* Substance Designer export: replace tile_generator_color nodes with a pixelprocessor that picks the stripe colour from $pos.y */
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const colorSeq=()=>{const n=S.colors.length,k=[...Array(n).keys()];return S.order==='mirror'&&n>2?[...k,...k.slice().reverse().slice(1,-1)]:k};
+const canTile=()=>S.mode!=='random'&&(S.order==='cycle'||S.order==='mirror');
+function exportBands(tile){/* [{a,b,h}] in 0..1 from top, gaps included, neighbours of one colour merged */
+  const g=build(),cols=S.colors,gap=g.gap,out=[];
+  const push=(a,b,h)=>{if(b<=a)return;const l=out[out.length-1];if(l&&l.h===h&&Math.abs(l.b-a)<1e-12)l.b=b;else out.push({a,b,h})};
+  if(tile){const p=pattern(),L=p.length,seq=colorSeq(),C=seq.length,n=L/gcd(L,C)*C;
+    let P=0;for(let i=0;i<n;i++)P+=p[i%L]+gap;
+    const k=Math.max(1,Math.round(g.H/P)),T=k*P;let y=0;
+    for(let i=0;i<k*n;i++){const w=p[i%L];push(y/T,(y+w)/T,cols[seq[i%C]].h);y+=w;if(gap)push(y/T,(y+gap)/T,S.bgc);y+=gap}
+    out[out.length-1].b=1}
+  else{const H=g.H;for(const b of g.bands){push(Math.max(0,b.y)/H,Math.min(H,b.y+b.w)/H,cols[b.ci].h);if(gap)push(Math.max(0,b.y+b.w)/H,Math.min(H,b.y+b.w+gap)/H,S.bgc)}}
+  return out}
+const num=v=>String(+(+v).toFixed(8));
+const rgba=h=>hexRgb(h).map(v=>num(v/255)).join(' ')+' 1';
+function sbsTargets(t){const re=/<compNode>\s*<uid v="(\d+)"\s*\/>/g,res=[];let m;
+  while((m=re.exec(t))){const s=m.index,e=t.indexOf('</compNode>',s)+11,body=t.slice(s,e);
+    if(!/<path v="pkg:\/\/\/tile_generator_color\?/.test(body))continue;
+    const gs=t.lastIndexOf('<graph>',s),gid=(/<identifier v="([^"]*)"/.exec(t.slice(gs,gs+400))||[])[1]||'?';
+    res.push({uid:m[1],out:(/<compOutput>\s*<uid v="(\d+)"/.exec(body)||[])[1],pos:(/<gpos v="([^"]*)"/.exec(body)||[])[1]||'0 0 0',gid,ins:(body.match(/<connection>/g)||[]).length,s,e})}
+  return res}
+function sbsMake(t,uids,tile){
+  const used=new Set((t.match(/uid v="\d+"/g)||[]).map(s=>s.slice(7,-1)));
+  const nu=()=>{let u;do{u=String(1600000000+Math.floor(Math.random()*500000000))}while(used.has(u));used.add(u);return u};
+  const bands=exportBands(tile);
+  /* Per-pixel function: y = $pos.y; col = c0; for each band k>0: col = (y >= a_k) ? c_k : col.  Exact at any resolution. */
+  const fn=()=>{const N=[],pn=(u,x,y,f,ty,extra,conn)=>N.push(`<paramNode><uid v="${u}"/>${conn?`<connections>${conn}</connections>`:''}<GUILayout><gpos v="${x} ${y} 0"/></GUILayout><function v="${f}"/><type v="${ty}"/>${extra||''}</paramNode>`);
+    const cn=(id,r)=>`<connection><identifier v="${id}"/><connRef v="${r}"/></connection>`,fd=(f,cv)=>`<funcDatas><funcData><name v="${f}"/><constantValue>${cv}</constantValue></funcData></funcDatas>`;
+    const pos=nu(),y=nu();pn(pos,-480,0,'get_float2',512,fd('get_float2','<constantValueString v="$pos"/>'));
+    pn(y,-320,0,'swizzle1',256,fd('swizzle1','<constantValueInt1 v="1"/>'),cn('vector',pos));
+    let cur=nu();pn(cur,-160,160,'const_float4',2048,fd('const_float4',`<constantValueFloat4 v="${rgba(bands[0].h)}"/>`));
+    bands.slice(1).forEach((b,i)=>{const X=i*160,th=nu(),cmp=nu(),col=nu(),ie=nu();
+      pn(th,X,-160,'const_float1',256,fd('const_float1',`<constantValueFloat1 v="${num(b.a)}"/>`));
+      pn(cmp,X,-40,'gteq',4,'',cn('a',y)+cn('b',th));
+      pn(col,X,280,'const_float4',2048,fd('const_float4',`<constantValueFloat4 v="${rgba(b.h)}"/>`));
+      pn(ie,X+80,160,'ifelse',2048,'',cn('condition',cmp)+cn('ifpath',col)+cn('elsepath',cur));cur=ie});
+    return`<dynamicValue><rootnode v="${cur}"/><paramNodes>${N.join('')}</paramNodes></dynamicValue>`};
+  for(const x of sbsTargets(t).filter(x=>uids.includes(x.uid)).sort((a,b)=>b.s-a.s)){
+    const pp=`<compNode><uid v="${x.uid}"/><GUILayout><gpos v="${x.pos}"/></GUILayout><compOutputs><compOutput><uid v="${x.out}"/><comptype v="1"/></compOutput></compOutputs><compImplementation><compFilter><filter v="pixelprocessor"/><parameters><parameter><name v="colorswitch"/><relativeTo v="0"/><paramValue><constantValueBool v="1"/></paramValue></parameter><parameter><name v="perpixel"/><relativeTo v="0"/><paramValue>${fn()}</paramValue></parameter></parameters></compFilter></compImplementation></compNode>`;
+    t=t.slice(0,x.s)+pp+t.slice(x.e)}
+  return t}
+const crcT=(()=>{const a=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;a[n]=c>>>0}return a})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+function zip1(name,data){/* one stored (uncompressed) entry */
+  const nm=new TextEncoder().encode(name),crc=crc32(data),n=data.length,dv=k=>new DataView(new ArrayBuffer(k));
+  const lh=dv(30);[[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[12,0x21,2],[14,crc,4],[18,n,4],[22,n,4],[26,nm.length,2]].forEach(([o,v,s])=>s===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  const cd=dv(46);[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[14,0x21,2],[16,crc,4],[20,n,4],[24,n,4],[28,nm.length,2]].forEach(([o,v,s])=>s===4?cd.setUint32(o,v,true):cd.setUint16(o,v,true));
+  const ed=dv(22);[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,30+nm.length+n,4]].forEach(([o,v,s])=>s===4?ed.setUint32(o,v,true):ed.setUint16(o,v,true));
+  return new Blob([lh,nm,data,cd,nm,ed])}
+let SBS=null,SBSN='',DL=null;
+try{window.claude?.use?.('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function tileNote(){const ok=canTile();$('tile').disabled=!ok;
+  $('tnote').textContent=ok?'Stretches the stripes slightly so a whole number of repeats (palette and widths together) fills the texture, so it tiles without a seam. Off: the texture matches the preview exactly, cut at the bottom edge.':'Tileable needs a fixed width sequence (not random) and a cycled color order; otherwise the export matches the preview, cut at the bottom edge.'}
+$('sbsf').onchange=async e=>{const f=e.target.files[0];if(!f)return;SBS=await f.text();SBSN=f.name.replace(/\.sbs$/i,'')||'stripes';
+  const tg=sbsTargets(SBS),L=$('sbsl');L.textContent='';$('sbsx').disabled=!tg.length;
+  $('sbsm').textContent=tg.length?`Found ${tg.length} Tile Generator Color node${tg.length>1?'s':''}. Untick any to keep.`:'No Tile Generator Color nodes found in this file.';
+  for(const x of tg){const lb=document.createElement('label'),cb=document.createElement('input');lb.style.cssText='display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink)';cb.type='checkbox';cb.checked=true;cb.value=x.uid;cb.style.cssText='width:20px;height:20px;flex:none';lb.append(cb,`Graph ${x.gid}, node ${x.uid} (${x.ins} inputs)`);L.append(lb)}};
+$('sbsx').onclick=async()=>{if(!SBS)return;const ids=[...$('sbsl').querySelectorAll('input:checked')].map(c=>c.value);
+  if(!ids.length){$('sbsm').textContent='Tick at least one node to replace.';return}
+  let out;try{out=sbsMake(SBS,ids,$('tile').checked&&canTile())}catch(err){$('sbsm').textContent='Export failed: '+err.message;return}
+  const name=SBSN+'-stripes.sbs',data=new TextEncoder().encode(out);
+  if(DL){try{await DL.save({filename:SBSN+'-stripes.zip',data:zip1(name,data)});$('sbsm').textContent=`Saved ${SBSN}-stripes.zip; unzip it to get ${name}.`}catch(e){$('sbsm').textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save: '+(e&&e.message||e)}}
+  else{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/xml'}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('sbsm').textContent=`Downloaded ${name}.`}};
+window.stripeSandbox={sbsTargets,sbsMake,exportBands,zip1,state:()=>S};
 
 syncInputs();curV=hsvOf(S.colors[S.sel].h)[2];$('val').value=Math.round(curV*100);paintWheel();drawChips();renderAll();
 }

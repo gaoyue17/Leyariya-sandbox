@@ -12,6 +12,7 @@ Requirements from the user, all implemented:
 - R2. Parallel lines in the palette colors. **Each line has one constant stroke width** (straight edges, no wobble). Wobble existed in v1 and was removed on request.
 - R3. Options for the **sequence of stroke widths**: uniform, Fibonacci, custom sequence. Doubling, arithmetic and a random distribution were added as extras.
 - R4. An additional **plaid output**: two layers of the *same* stripe configuration overlaid at 90°, each layer with variable opacity.
+- R5. **Substance 3D Designer export**: the user loads their `.sbs` (the reference file is `Lehariya.sbs`, kept outside this repo on the user's Desktop). The page writes an adapted `.sbs` in which every chosen *Tile Generator Color* node is replaced by a node that draws the website's stripes; the rest of the graph is unchanged.
 
 Implied or added: angle, gap between lines and gap color, canvas size, seed, undo/redo, presets, settings remembered in the browser, Copy SVG and Copy PNG.
 
@@ -21,6 +22,7 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 |---|---|
 | `index.html` | The whole app: HTML, CSS and one inline `<script>`. No build step, no dependencies except the Google Font Manrope (optional; falls back to system-ui). |
 | `PROJECT.md` | This file. |
+| `tools/sbs-verify.ps1` | Checks an exported `.sbs` with Substance Designer's `sbscooker` and `sbsrender`, then compares the render pixel by pixel with the expected stripes (§9). Windows PowerShell 5.1. |
 
 ## 3. Running, testing, deploying
 
@@ -29,9 +31,13 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 - **Deployed as a Claude artifact** (private to the owner until they share it):
   - URL: https://claude.ai/artifact/VeuAFvEPQJh6KhDnCVvWQa
   - slug `e80a8be5-6e51-4220-9261-a5496418df93`
-  - live version at the time of writing: `1797023894-9aa1`
+  - live version at the time of writing: `1797094706-909a` (declares `downloads`)
 - **Republish:** use the claude-artifacts `publish_files` tool with `slug`, `base_version` = the live version (get it from `get_artifact`), and files `[{as:"index.html", path:<abs path>}]`. Omit the title to keep it.
-- **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, downloads and remote fetches are blocked. That is why export is clipboard-only (Copy SVG / Copy PNG), not a download.
+- **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, plain `<a download>` downloads and remote fetches are blocked. That is why image export is clipboard-only (Copy SVG / Copy PNG).
+- **Downloads capability:** the `.sbs` export uses the artifact `downloads` capability, which must be declared with `declare_capabilities` → `{downloads: true}`.
+  - Its extension allowlist does not include `.sbs`, so inside the artifact the file is wrapped in a one-entry, uncompressed `.zip`.
+  - Opened as a local file or from any normal web host, the page saves the `.sbs` directly through `<a download>`.
+- **Substance tools on the original machine:** Substance Designer 16.1 is installed at `C:\Program Files\Adobe\Adobe Substance 3D Designer`, which provides `sbscooker.exe` and `sbsrender.exe`.
 - **Rules when editing the page:** every HTML edit must keep `<meta name="claude:search">` accurate. Keep the page's look and theme variables.
 
 ## 4. Code organization (inside the `<script>` block in `index.html`)
@@ -76,7 +82,16 @@ The whole script is wrapped in `{ }` (block scope). It runs in this order:
 11. **Export:**
     - Copy SVG uses `clipboard.writeText(svgString(G))`.
     - Copy PNG draws the SVG blob onto a canvas, then `toBlob`, then `ClipboardItem`.
-12. **Boot:** `syncInputs`, `paintWheel`, `drawChips`, `renderAll`.
+12. **Substance export** (just before boot):
+    - `colorSeq()`, `canTile()`.
+    - `exportBands(tile)` returns the stripe list `[{a,b,h}]`.
+    - `sbsTargets(text)` finds Tile Generator Color nodes.
+    - `sbsMake(text, uids, tile)` returns the adapted `.sbs` text.
+    - `crc32`, `zip1(name, bytes)` build a stored zip.
+    - UI handlers for `#sbsf` (file input), `#sbsx` (export button) and `tileNote()`.
+    - `DL` holds the downloads namespace, resolved once at load.
+    - Test hook: `window.stripeSandbox = {sbsTargets, sbsMake, exportBands, zip1, state}`, where `state()` returns the live `S`.
+13. **Boot:** `syncInputs`, `paintWheel`, `drawChips`, `renderAll`.
 
 ## 5. Mathematical definitions and algorithms
 
@@ -146,6 +161,36 @@ Both layers use the identical rect list, including identical random widths and c
   - screen: out = α·(s + b − s·b) + (1−α)·b
 - In stripes output, layer A is drawn at opacity 1. `opA` applies only to plaid.
 
+### Substance export (`exportBands`, `sbsMake`)
+
+**Stripe list.** Bands are `{a, b, h}`: a and b are normalized positions in [0, 1] from the top, and h is a colour. Gaps are included as bands of the gap colour. Adjacent bands of the same colour are merged.
+
+- **Not tileable:** the stripes from `build()`, clipped to [0, H] and divided by H. This is the angle-0 preview exactly; the last stripe is cut at the bottom edge.
+- **Tileable:** allowed only when the widths follow a fixed sequence (not random) and colours are cycled (`cycle` or `mirror`).
+  - Let L be the width-pattern length and C the colour-sequence length.
+  - The joint period is n = lcm(L, C) lines, and its length is P = Σ_{i<n}(pattern[i mod L] + gap).
+  - k = max(1, round(H / P)) periods fill the texture, so positions are y / (kP) and the last b is set to 1.
+  - Widths are therefore scaled by H / (kP), which is at most a factor of about 1.5 when H < P.
+
+**Replacement node.** A Pixel Processor with `colorswitch = 1` (colour output). It keeps the replaced node's uid, GUI position and output uid, so downstream connections are untouched. Its per-pixel function is:
+
+```
+y   = swizzle1($pos, 1)          // pixel-centre v coordinate, 0 at top
+col = c_0
+for k = 1..M-1:  col = ifelse(gteq(y, a_k), c_k, col)
+```
+
+- That is four function nodes per band: `const_float1`, `gteq`, `const_float4` and `ifelse`.
+- A pixel takes the colour of the band containing its centre, the same rule SVG rasterization uses.
+- Colours are written as sRGB values (hex / 255) with alpha 1, the same convention as Designer's Uniform Color.
+- The colour nodes that fed the old node stay in the graph, disconnected.
+
+**File editing.** The `.sbs` text is edited by splicing strings, not by re-serializing XML, so every other byte stays identical.
+
+- Each target `<compNode>…</compNode>` is replaced from last to first, so earlier offsets stay valid.
+- A target is any compNode whose `compInstance` path starts with `pkg:///tile_generator_color?`. Its graph name comes from the nearest preceding `<graph><identifier>`.
+- New uids are random integers in [1.6e9, 2.1e9) that don't clash with any `uid v="…"` already in the file.
+
 ### Color picking
 
 - **Wheel:** an HSV disc at a fixed V (the brightness slider). Hue = atan2 angle in degrees, clockwise from +x on screen. Saturation = r/R.
@@ -162,6 +207,12 @@ Both layers use the identical rect list, including identical random widths and c
 - **Plaid reuses one rect list** so both layers are exactly "the same striped configuration" (R4).
 - **localStorage key `stripe-sandbox-2`.** It was changed from v1's `stripe-sandbox` when the state shape changed, so old wobble-era state is ignored rather than migrated.
 - **Undo history lives in memory only.** It is cleared on reload; the latest state persists.
+- **Pixel Processor rather than Gradient Map for the `.sbs` export.**
+  - A Gradient Map fed by a `$pos.y` ramp, with paired keys for hard edges, was tried first. `sbsrender` showed that Designer evaluates the gradient through a lookup of about 1024 entries, so edges blended over about 1/1024 of the texture (1 px at 1024, 2 px at 2048).
+  - The gradient's `interpmode` parameter (none, 0, 1 or 2) made no difference.
+  - The Pixel Processor if/else chain is exact at any resolution. The cost is that colours are edited inside its function graph rather than in a gradient editor.
+- **String splicing** rather than DOM re-serialization, so the user's file is otherwise byte-identical and the XML formatting Designer expects is kept.
+- **Export ignores angle and plaid.** It exports horizontal stripes, which is what Tile Generator Color produced (x_amount 1, y_amount 30). In `Lehariya.sbs` the rotation, warp and crossing happen downstream in the graph.
 
 ## 7. Status
 
@@ -171,6 +222,20 @@ Implemented and manually checked in the in-app browser (no console errors except
 - Custom sequence `2, 2, 30, 6` gives "repeat: 4 lines, 40px".
 - The per-row wheel opens under the correct row, and a Pantone dot click recolors that row.
 - Plaid at 45° with multiply renders crossed layers. The status line reads "Plaid, 2 layers at 90°".
+- **`.sbs` export, run against a copy of `Lehariya.sbs`:**
+  - Both Tile Generator Color nodes in graph `LH-patterns` (uids 1534493718 and 1534939759) are found.
+  - The exported files cook with `sbscooker` 16.1, and every graph output renders with `sbsrender`, with no errors.
+  - Pixel checks of the replaced node found 0 mismatches at 1024 and 2048 px. Two cases were checked:
+    - non-tileable custom `40,20,60` in red, green and blue
+    - tileable mirrored Fibonacci with a 4-colour mirror order and gap 3
+  - In the real `6-color` output the new stripes show up in the plaid.
+  - The zip unpacks with `Expand-Archive` to a byte-identical `.sbs`.
+  - The page's file input lists both nodes, and the export button runs.
+
+Not tested:
+- Saving through the artifact `downloads` capability on claude.ai.
+- Opening the exported `.sbs` in the Designer GUI. Only the command-line cooker and renderer were used.
+- Very long stripe lists: with hundreds of bands the Pixel Processor gets thousands of function nodes.
 
 Not tested:
 
@@ -198,6 +263,13 @@ There are no automated tests yet.
 - **Mix-blend-mode when rasterized to PNG** depends on the browser's SVG-in-image support. Chrome supports it; others are unverified.
 - **Dragging on the wheel** updates the swatch live, but the row's Pantone label refreshes only on pointerup.
 - **Open question:** should layer B in plaid be offset or mirrored relative to layer A? (Real tartans are usually symmetric sett repeats.) The user has not specified.
+- **`.sbs` export:**
+  - Random widths or random colour orders can't be made tileable, so the export then has a seam at the top/bottom edge.
+  - The tileable stretch changes stripe widths slightly relative to the preview.
+  - The Pixel Processor output follows the graph's default format (8-bit unless the parent sets otherwise).
+  - The six disconnected Uniform Color nodes stay in the graph.
+  - Exported colours are not exposed as graph parameters.
+- **Open question:** should the export also offer the plaid (both layers and their blend) as nodes? Today the graph's own downstream nodes do the crossing.
 
 ## 9. Correctness criteria and testing procedure
 
@@ -213,6 +285,19 @@ Pure-function expectations. Check them in the browser console after exposing the
 - **Color orders:** cycle gives line i palette[i mod N]. `norep` never repeats adjacent colors when N ≥ 2 and at least two weights are > 0.
 - **Plaid:** both `<g>` layers contain identical rect markup, the transforms differ by exactly 90°, and the opacities equal opA/100 and opB/100.
 
+`.sbs` export checks (needs Substance Designer installed):
+
+1. Serve the folder over http, so the page can `fetch` a copy of the `.sbs`. Open the page and, in the console, set up a state (via `stripeSandbox.state()`) and run:
+   - `t = await (await fetch('x.sbs')).text()`
+   - `out = stripeSandbox.sbsMake(t, ids, tile)`
+   - save `out` and `JSON.stringify(stripeSandbox.exportBands(tile))` to disk
+2. Run `tools/sbs-verify.ps1 -Sbs out.sbs -Bands bands.json -Graph <graph> -Node <uid> -NodeOutput <output uid>`.
+3. Pass criteria:
+   - the export itself cooks
+   - the test copy renders
+   - there are 0 mismatched pixels, where a mismatch is a channel off by more than 1 of 255, at 1024 and 2048 px
+4. Also render the material's real outputs, e.g. `sbsrender render --inputs x.sbsar --input-graph pkg://LH-patterns --output-path out --set-value "$outputsize@10,10"`, and look at them.
+
 Manual UI pass after any change:
 
 1. Reload the page and check there are no console errors.
@@ -220,4 +305,5 @@ Manual UI pass after any change:
 3. Open the wheel on several rows, then add and remove colors with the panel open.
 4. Undo/redo.
 5. Toggle Stripes/Plaid and move both opacity sliders.
+6. Load an `.sbs`, confirm its nodes are listed, and export it, with Tileable on and off.
 6. Test at about 400 px width.
