@@ -10,6 +10,14 @@ With one or two dye colours, physical sampling is straightforward. An 18-colour 
 
 This project is a **digital sandbox**: colours can be mixed and arranged into stripe sequences here, then shown on various 3D models, before any cloth is dyed.
 
+<p align="center">
+  <img src="docs/images/sari-render.jpg" alt="A sari in a multi-colour Lehariya plaid, draped on a 3D figure" width="240">
+</p>
+
+![Substance 3D Designer: a many-colour Lehariya material on a draped cloth in the 3D view, beside its 4096 × 4096 base colour](docs/images/designer-plaid.jpg)
+
+![Substance 3D Designer: a single-colour Lehariya with wavy diagonal stripes, on cloth and as base colour](docs/images/designer-single-color.jpg)
+
 ## What's here
 
 | Path | What it is |
@@ -17,6 +25,7 @@ This project is a **digital sandbox**: colours can be mixed and arranged into st
 | [`index.html`](index.html) | The sandbox: a single-file web app with no build step and no dependencies. |
 | [`tools/sbs-verify.ps1`](tools/sbs-verify.ps1) | Checks a `.sbs` exported from the sandbox, using Substance Designer's own command-line tools. |
 | [`PROJECT.md`](PROJECT.md) | Developer notes: algorithms, design decisions, status, tests and known limitations. |
+| [`docs/images/`](docs/images) | Renders of the Lehariya material, from the project slide. |
 
 ## The sandbox
 
