@@ -24,6 +24,7 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 
 ## 3. Running, testing, deploying
 
+- **Source repo:** https://github.com/gaoyue17/Leyariya-sandbox (branch `main`). On the original machine, git is not on PATH; the git bundled with GitHub Desktop (`%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`) works. Push with `-c credential.helper=manager` so Git Credential Manager handles the sign-in.
 - **Run locally:** open `index.html` in any modern browser (Chrome/Edge/Firefox/Safari). There is no server and no build. The Google Font may be blocked offline; that is harmless.
 - **Deployed as a Claude artifact** (private to the owner until they share it):
   - URL: https://claude.ai/artifact/VeuAFvEPQJh6KhDnCVvWQa
