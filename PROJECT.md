@@ -22,6 +22,7 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 |---|---|
 | `index.html` | The whole app: HTML, CSS and one inline `<script>`. No build step, no dependencies except the Google Font Manrope (optional; falls back to system-ui). |
 | `PROJECT.md` | This file. |
+| `README.md` | Public project description: the Lehariya context (from the user's slide "3D Tools for Traditional Artisans: Lehariya Tie-Dye", co-created with Saqib Ikramuddin), features, the Substance workflow and status. Keep its feature and status lists in step with this file. |
 | `tools/sbs-verify.ps1` | Checks an exported `.sbs` with Substance Designer's `sbscooker` and `sbsrender`, then compares the render pixel by pixel with the expected stripes (§9). Windows PowerShell 5.1. |
 
 ## 3. Running, testing, deploying
