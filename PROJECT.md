@@ -35,7 +35,12 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 - **Deployed as a Claude artifact** (private to the owner until they share it):
   - URL: https://claude.ai/artifact/VeuAFvEPQJh6KhDnCVvWQa
   - slug `e80a8be5-6e51-4220-9261-a5496418df93`
-  - live version at the time of writing: `1797105557-804d` (declares `downloads`)
+  - live version at the time of writing: `1797108408-aa5e` (declares `downloads`)
+- **Sharing:**
+  - The page header carries a one-line purpose statement and an "About this project" link to `https://github.com/gaoyue17/Leyariya-sandbox#readme`.
+  - As of 2026-12-12 that repo is **private**, so the link only works for the owner until the repo is made public.
+  - The intended public links are the repo page (README as the context page) and GitHub Pages at `https://gaoyue17.github.io/Leyariya-sandbox/`. Pages is not yet enabled; the owner does both steps in GitHub settings.
+- **Layout:** `body` is a flex column and `.app` takes the rest of the height (`flex:1`), so the header may wrap to any height.
 - **Republish:** use the claude-artifacts `publish_files` tool with `slug`, `base_version` = the live version (get it from `get_artifact`), and files `[{as:"index.html", path:<abs path>}]`. Omit the title to keep it.
 - **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, plain `<a download>` downloads and remote fetches are blocked. That is why image export is clipboard-only (Copy SVG / Copy PNG).
 - **Downloads capability:** the `.sbs` export uses the artifact `downloads` capability, which must be declared with `declare_capabilities` → `{downloads: true}`.

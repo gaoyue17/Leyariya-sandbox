@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stripe sandbox</title>
-<meta name="claude:search" content="A stripe pattern maker that draws straight parallel colored lines, each with its own constant stroke width. Every palette color has its own color wheel dotted with Pantone-style swatches, and widths follow a sequence: uniform, Fibonacci, doubling, a custom list, or a random distribution. A plaid output overlays two layers of the same stripes at 90 degrees with adjustable opacity, like tartan or gingham. Copy the result as SVG or PNG, or load a Substance 3D Designer .sbs file and export a copy whose Tile Generator Color nodes draw these stripes.">
+<meta name="claude:search" content="A digital sandbox for Lehariya tie-dye artisans to explore colorways with customers before dyeing: a stripe pattern maker that draws straight parallel colored lines, each with its own constant stroke width. Every palette color has its own color wheel dotted with Pantone-style swatches, and widths follow a sequence: uniform, Fibonacci, doubling, a custom list, or a random distribution. A plaid output overlays two layers of the same stripes at 90 degrees with adjustable opacity, like tartan or gingham. Copy the result as SVG or PNG, or load a Substance 3D Designer .sbs file and export a copy whose Tile Generator Color nodes draw these stripes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -16,7 +16,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:14px max(2vw,16px);border-bottom:1px solid var(--line)}
 h1{font-size:clamp(26px,3vw,36px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
 header p{margin:0;color:var(--mute);font-size:14px}
-.app{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);height:calc(100% - 66px)}
+header a{color:var(--acc);font-weight:600;white-space:nowrap}
+body{display:flex;flex-direction:column}
+.app{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);flex:1;min-height:0}
 aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px}
 main{display:flex;flex-direction:column;padding:16px max(2vw,16px);gap:12px;overflow:hidden}
 .stage{flex:1;display:grid;place-items:center;min-height:0}
@@ -69,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<header><h1>Stripe sandbox</h1><p>Straight lines, one width each. Pick colors, set the width sequence.</p></header>
+<header><h1>Stripe sandbox</h1><p>A digital sandbox for Lehariya tie-dye artisans to explore colorways with customers before dyeing. <a href="https://github.com/gaoyue17/Leyariya-sandbox#readme">About this project</a></p></header>
 <div class="app">
 <aside>
   <h2>Palette</h2>
