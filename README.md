@@ -36,7 +36,18 @@ The same material in Substance 3D Designer, on draped cloth beside its base-colo
 
 ![Substance 3D Designer: a many-colour Lehariya material on a draped cloth in the 3D view, beside its 4096 × 4096 base colour](docs/images/designer-plaid.jpg)
 
-![Substance 3D Designer: a single-colour Lehariya with wavy diagonal stripes, on cloth and as base colour](docs/images/designer-single-color.jpg)
+From cloth to screen: Lehariya as it is worn, and a single-colour Lehariya rebuilt digitally.
+
+<table>
+  <tr>
+    <td width="42%"><img src="docs/images/group-photo.jpg" alt="Group photo of six people standing in a courtyard in front of arched doorways; two wear Lehariya, one a multi-colour sari and one a purple-and-white diagonal stripe"></td>
+    <td width="58%"><img src="docs/images/designer-single-color.jpg" alt="Substance 3D Designer: a single-colour purple-and-white Lehariya with wavy diagonal stripes, on cloth and as base colour"></td>
+  </tr>
+  <tr>
+    <td>Lehariya as it is worn: a many-colour sari and a purple-and-white stripe.</td>
+    <td>A single-colour Lehariya, purple and white, built in Substance 3D Designer.</td>
+  </tr>
+</table>
 
 ## What's here
 
@@ -45,7 +56,7 @@ The same material in Substance 3D Designer, on draped cloth beside its base-colo
 | [`index.html`](index.html) | The sandbox: a single-file web app with no build step and no dependencies. |
 | [`tools/sbs-verify.ps1`](tools/sbs-verify.ps1) | Checks a `.sbs` exported from the sandbox, using Substance Designer's own command-line tools. |
 | [`PROJECT.md`](PROJECT.md) | Developer notes: algorithms, design decisions, status, tests and known limitations. |
-| [`docs/images/`](docs/images) | Renders of the Lehariya material, from the project slide. |
+| [`docs/images/`](docs/images) | Images from the project slide: renders of the Lehariya material and a group photo. |
 
 The Lehariya Substance file (`Lehariya.sbs`) that the export adapts is not part of this repository.
 
