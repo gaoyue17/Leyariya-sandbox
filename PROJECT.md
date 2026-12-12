@@ -4,7 +4,9 @@ Living document. Keep it current after every significant change: update the plan
 
 ## 1. Goal and requirements
 
-A single standalone web page that generates parallel colored stripes, and plaid made from them, for textile/pattern exploration.
+A single standalone web page that generates parallel colored stripes, and plaid made from them. Its purpose is for a Lehariya artisan to visualise colourway possibilities **with the customer before physical production**.
+
+One of its outputs is an adapted Substance Designer `.sbs`, whose material can surface a 3D model, e.g. the sari drape in `docs/images/sari-render.jpg`. That is how a design becomes a 3D preview. The README is framed around this workflow: sandbox → `.sbs` → 3D model → dyeing.
 
 Requirements from the user, all implemented:
 
