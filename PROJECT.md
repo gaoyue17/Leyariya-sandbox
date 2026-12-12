@@ -25,7 +25,7 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 | `index.html` | The whole app: HTML, CSS and one inline `<script>`. No build step, no dependencies except the Google Font Manrope (optional; falls back to system-ui). |
 | `PROJECT.md` | This file. |
 | `README.md` | Public project description: the Lehariya context (from the user's slide "3D Tools for Traditional Artisans: Lehariya Tie-Dye", co-created with Saqib Ikramuddin), features, the Substance workflow and status. Keep its feature and status lists in step with this file. |
-| `docs/images/` | Four images from that slide, all shown in the README: two Substance Designer screenshots (cloth in the 3D view beside the base colour), a sari render, and a group photo. The group photo is paired with the purple single-colour render, as worn Lehariya next to digital. It was added at the owner's request while the repo is private; it shows real people, none of whom are named. Recheck with the owner before the repo goes public. |
+| `docs/images/` | Four images from that slide, all shown in the README: two Substance Designer screenshots (cloth in the 3D view beside the base colour), a sari render, and a group photo. The group photo is paired with the purple single-colour render, as worn Lehariya next to digital. It was added at the owner's request and shows real people, none of whom are named. The repo has been public since 2026-12-12, so the photo is public too. |
 | `tools/sbs-verify.ps1` | Checks an exported `.sbs` with Substance Designer's `sbscooker` and `sbsrender`, then compares the render pixel by pixel with the expected stripes (§9). Windows PowerShell 5.1. |
 
 ## 3. Running, testing, deploying
@@ -38,8 +38,8 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
   - live version at the time of writing: `1797108408-aa5e` (declares `downloads`)
 - **Sharing:**
   - The page header carries a one-line purpose statement and an "About this project" link to `https://github.com/gaoyue17/Leyariya-sandbox#readme`.
-  - As of 2026-12-12 that repo is **private**, so the link only works for the owner until the repo is made public.
-  - The intended public links are the repo page (README as the context page) and GitHub Pages at `https://gaoyue17.github.io/Leyariya-sandbox/`. Pages is not yet enabled; the owner does both steps in GitHub settings.
+  - The repo was made **public** on 2026-12-12 at the owner's request, so the repo page (README as the context page) can be shared with conference organizers. A signed-out fetch was checked and returns the README.
+  - GitHub Pages (`https://gaoyue17.github.io/Leyariya-sandbox/`) is **not** enabled yet.
 - **Layout:** `body` is a flex column and `.app` takes the rest of the height (`flex:1`), so the header may wrap to any height.
 - **Republish:** use the claude-artifacts `publish_files` tool with `slug`, `base_version` = the live version (get it from `get_artifact`), and files `[{as:"index.html", path:<abs path>}]`. Omit the title to keep it.
 - **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, plain `<a download>` downloads and remote fetches are blocked. That is why image export is clipboard-only (Copy SVG / Copy PNG).
