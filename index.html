@@ -20,7 +20,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
 aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px}
 main{display:flex;flex-direction:column;padding:16px max(2vw,16px);gap:12px;overflow:hidden}
 .stage{flex:1;display:grid;place-items:center;min-height:0}
-#art{width:100%;height:100%;max-height:100%;display:block;filter:drop-shadow(0 10px 30px rgb(0 0 0 / .18))}
+#art{display:block;filter:drop-shadow(0 10px 30px rgb(0 0 0 / .18))}
 h2{font-size:15px;margin:22px 0 10px;font-weight:800}
 h2:first-child{margin-top:0}
 label{font-size:14px;color:var(--mute);display:block}
@@ -290,9 +290,13 @@ function build(){
 }
 function svgString(g){const body=g.rects.join(''),pl=S.out==='plaid',a=pl?Math.max(0,Math.min(1,S.opA/100)):1,b=Math.max(0,Math.min(1,S.opB/100));
   const lay=(ang,op,extra)=>`<g opacity="${op}"${extra||''}><g transform="rotate(${ang} ${g.cx} ${g.cy})">${body}</g></g>`;
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.W} ${g.H}" width="${g.W}" height="${g.H}"><rect width="${g.W}" height="${g.H}" fill="${esc(S.bgc)}"/>${lay(+S.ang,a)}${pl?lay(+S.ang+90,b,S.blend!=='normal'?` style="mix-blend-mode:${S.blend==='screen'?'screen':'multiply'}"`:''):''}</svg>`}
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.W} ${g.H}" width="${g.W}" height="${g.H}"><defs><clipPath id="cv"><rect width="${g.W}" height="${g.H}"/></clipPath></defs><g clip-path="url(#cv)"><rect width="${g.W}" height="${g.H}" fill="${esc(S.bgc)}"/>${lay(+S.ang,a)}${pl?lay(+S.ang+90,b,S.blend!=='normal'?` style="mix-blend-mode:${S.blend==='screen'?'screen':'multiply'}"`:''):''}</g></svg>`}
+/* size the preview to the canvas proportions so the frame is exactly the canvas */
+function fit(){const st=document.querySelector('.stage'),art=$('art');if(!G||!st)return;const sw=st.clientWidth,sh=st.clientHeight,k=Math.min(sw/G.W,sh/G.H);
+  if(k>0&&isFinite(k)){art.style.width=Math.floor(G.W*k)+'px';art.style.height=Math.floor(G.H*k)+'px'}}
+const fitRO=new ResizeObserver(fit);fitRO.observe(document.querySelector('.stage'));
 let G;
-function draw(){G=build();const art=$('art');art.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);art.innerHTML=svgString(G).replace(/^<svg[^>]*>|<\/svg>$/g,'');$('msg').textContent=`${S.out==='plaid'?'Plaid, 2 layers at 90° · ':''}${S.ang?'':G.count+' lines per layer · '}${G.W}×${G.H}px`;
+function draw(){G=build();const art=$('art');art.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);art.innerHTML=svgString(G).replace(/^<svg[^>]*>|<\/svg>$/g,'');fit();$('msg').textContent=`${S.out==='plaid'?'Plaid, 2 layers at 90° · ':''}${S.ang?'':G.count+' lines per layer · '}${G.W}×${G.H}px`;
   for(const bt of document.querySelectorAll('[data-out]'))bt.setAttribute('aria-pressed',bt.dataset.out===S.out);
   $('opAV').textContent=S.opA+'%';$('opBV').textContent=S.opB+'%';if(typeof tileNote==='function')tileNote()}
 for(const bt of document.querySelectorAll('[data-out]'))bt.onclick=()=>{S.out=bt.dataset.out;draw();commit()};

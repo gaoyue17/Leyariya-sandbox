@@ -31,7 +31,7 @@ Implied or added: angle, gap between lines and gap color, canvas size, seed, und
 - **Deployed as a Claude artifact** (private to the owner until they share it):
   - URL: https://claude.ai/artifact/VeuAFvEPQJh6KhDnCVvWQa
   - slug `e80a8be5-6e51-4220-9261-a5496418df93`
-  - live version at the time of writing: `1797094706-909a` (declares `downloads`)
+  - live version at the time of writing: `1797105557-804d` (declares `downloads`)
 - **Republish:** use the claude-artifacts `publish_files` tool with `slug`, `base_version` = the live version (get it from `get_artifact`), and files `[{as:"index.html", path:<abs path>}]`. Omit the title to keep it.
 - **Artifact sandbox limits that shaped the design:** `alert`/`confirm`, plain `<a download>` downloads and remote fetches are blocked. That is why image export is clipboard-only (Copy SVG / Copy PNG).
 - **Downloads capability:** the `.sbs` export uses the artifact `downloads` capability, which must be declared with `declare_capabilities` → `{downloads: true}`.
@@ -68,6 +68,7 @@ The whole script is wrapped in `{ }` (block scope). It runs in this order:
    - `build()` returns `{W,H,cx,cy,rects,count}`, where `rects` are SVG `<rect>` strings in unrotated coordinates.
    - `svgString(g)` composes the background plus layer A (and layer B for plaid).
    - `draw()` renders into `#art` and sets the status line and output-toggle state.
+   - `fit()` sizes `#art` in px to the largest W:H rectangle that fits `.stage`, so the visible frame is exactly the canvas. A `ResizeObserver` (`fitRO`) and every `draw()` call it.
 7. **Sequence preview:** `drawSeq()` shows or hides the `[data-m]` field groups for the current mode. It draws bars for one repeat, or a 24-bin histogram in random mode.
 8. **Palette UI:**
    - `drawPal()` rebuilds the rows. It first moves the shared `#picker` element (`PK`) out of `#pal`, so `innerHTML` does not destroy it, then reinserts it after the open row.
@@ -137,6 +138,9 @@ The RNG is mulberry32, seeded by `S.seed`. It is used only for random widths and
   - So at angle 0 the sequence visibly starts at the top edge.
   - Each direction is capped at 20 000 lines.
 - When gap = 0, every rect is 0.4 px taller than its width, so that anti-aliased seams don't show the background. When gap > 0 the rects are exact.
+- **Clipping and frame:** `svgString` wraps all content in `<g clip-path="url(#cv)">`, where `#cv` is the rect [0,W]×[0,H].
+  - The rotated D×D stripe field always contains the canvas: the rotated square contains the disc of radius D/2 about (cx,cy), which contains the canvas. So after clipping the canvas is fully covered at any angle, in both layers.
+  - Before this fix, the preview `<svg>` filled the whole stage while its viewBox was letterboxed. The rotated field spilled into the letterbox, and its square corners showed as unfilled wedges whenever the canvas shape differed from the stage's.
 
 ### Color order
 
@@ -222,6 +226,10 @@ Implemented and manually checked in the in-app browser (no console errors except
 - Custom sequence `2, 2, 30, 6` gives "repeat: 4 lines, 40px".
 - The per-row wheel opens under the correct row, and a Pantone dot click recolors that row.
 - Plaid at 45° with multiply renders crossed layers. The status line reads "Plaid, 2 layers at 90°".
+- **Full coverage when rotated** (gap 0, magenta gap colour, preview SVG rasterized to a canvas and sampled every 5–7 px plus the four corners): 0 magenta samples.
+  - Plaid view: canvases 1200×1200, 1600×500 and 400×1500, at angles 0, 15, 30, 45, 60, 75, 90, −30 and −89°.
+  - Stripes view: 1600×500 and 400×1500, at 20, 45, 70 and −60°.
+  - The preview frame takes the canvas's proportions, e.g. 163×612 px for 400×1500.
 - **`.sbs` export, run against a copy of `Lehariya.sbs`:**
   - Both Tile Generator Color nodes in graph `LH-patterns` (uids 1534493718 and 1534939759) are found.
   - The exported files cook with `sbscooker` 16.1, and every graph output renders with `sbsrender`, with no errors.
@@ -284,6 +292,7 @@ Pure-function expectations. Check them in the browser console after exposing the
 - **Random sampler:** every sample lies in [lo, hi]. Uniform has mean ≈ (lo+hi)/2. Mostly-thin has mean lo + span/(2 + 6k).
 - **Color orders:** cycle gives line i palette[i mod N]. `norep` never repeats adjacent colors when N ≥ 2 and at least two weights are > 0.
 - **Plaid:** both `<g>` layers contain identical rect markup, the transforms differ by exactly 90°, and the opacities equal opA/100 and opB/100.
+- **Coverage:** with gap = 0 and a distinctive gap colour, no pixel of the rasterized SVG may show that colour, at any angle or canvas shape.
 
 `.sbs` export checks (needs Substance Designer installed):
 
